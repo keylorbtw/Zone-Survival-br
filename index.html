@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d0d1a;font-family:'Segoe UI',sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+canvas{display:block;border-radius:0}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+
+/* MENU */
+#menu{position:absolute;inset:0;background:linear-gradient(160deg,#0d0d1a,#1a1040);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.logo{font-size:2.8rem;font-weight:700;color:#fac775;letter-spacing:2px;text-shadow:0 0 30px #fac77588;margin-bottom:4px}
+.logo-sub{color:#7f77dd;font-size:.9rem;letter-spacing:4px;margin-bottom:32px}
+.menu-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:24px 32px;width:320px;margin-bottom:16px}
+.menu-title{color:#aaa;font-size:11px;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px}
+.menu-row{display:flex;gap:8px;margin-bottom:10px}
+.btn{flex:1;padding:10px 0;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#ddd;border-radius:10px;cursor:pointer;font-size:13px;transition:.15s;pointer-events:all}
+.btn:hover{background:rgba(255,255,255,0.12);color:#fff}
+.btn.active{background:#534ab7;border-color:#7f77dd;color:#fff}
+.btn.danger{border-color:#e24b4a44;color:#f09595}
+.btn.danger:hover{background:#e24b4a22}
+.btn-big{width:100%;padding:13px;font-size:15px;font-weight:600;background:#534ab7;border:none;color:#fff;border-radius:12px;cursor:pointer;pointer-events:all;margin-top:4px;transition:.15s;letter-spacing:1px}
+.btn-big:hover{background:#7f77dd}
+.btn-big.green{background:#3b6d11}
+.btn-big.green:hover{background:#639922}
+.slider-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.slider-row label{color:#aaa;font-size:12px;min-width:70px}
+input[type=range]{flex:1;accent-color:#7f77dd}
+.val-badge{background:#1e1e3a;color:#9fe1cb;font-size:12px;padding:2px 8px;border-radius:6px;min-width:32px;text-align:center}
+.map-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.map-opt{padding:10px;border:1px solid rgba(255,255,255,0.1);border-radius:10px;cursor:pointer;text-align:center;color:#aaa;font-size:12px;pointer-events:all;transition:.15s}
+.map-opt:hover{border-color:#7f77dd44;color:#ddd}
+.map-opt.active{border-color:#7f77dd;background:#7f77dd22;color:#c8c4f8}
+.map-icon{font-size:22px;display:block;margin-bottom:4px}
+.mode-tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab{flex:1;padding:8px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#888;border-radius:8px;cursor:pointer;font-size:12px;pointer-events:all;transition:.15s}
+.tab.active{background:#1d9e7522;border-color:#1d9e75;color:#5dcaa5}
+.player-slot{display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(255,255,255,0.04);border-radius:8px;margin-bottom:6px}
+.player-dot{width:10px;height:10px;border-radius:50%}
+.player-name{font-size:13px;color:#ccc;flex:1}
+.player-ctrl{font-size:11px;color:#666}
+
+/* HUD */
+#hud{position:absolute;top:0;left:0;right:0;display:none;align-items:center;gap:12px;padding:8px 12px;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);pointer-events:all}
+.hud-stat{display:flex;align-items:center;gap:5px;font-size:12px;color:#ddd}
+.hbar{width:70px;height:6px;background:#222;border-radius:3px}
+.hfill{height:100%;border-radius:3px;transition:width .2s}
+#hud-kills{background:#fac77533;color:#fac775;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600}
+#hud-zone{color:#378add;font-size:12px}
+#hud-map{margin-left:auto;background:rgba(0,0,0,0.5);border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.1)}
+#minimap{display:block}
+#ammo-display{font-size:12px;color:#9fe1cb}
+#reload-bar-wrap{width:50px;height:4px;background:#333;border-radius:2px;display:none}
+#reload-bar{height:100%;background:#fac775;border-radius:2px;width:0%}
+
+/* GAME OVER */
+#gameover{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.8);gap:10px}
+#gameover h1{font-size:2.5rem;font-weight:700}
+#gameover .score{font-size:1.1rem;color:#aaa}
+#gameover .big-score{font-size:2rem;color:#fac775;font-weight:700}
+#gameover .btns{display:flex;gap:10px;margin-top:8px;pointer-events:all}
+#gameover .btns button{padding:10px 22px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#ddd;cursor:pointer;font-size:14px;transition:.15s}
+#gameover .btns button:hover{background:rgba(255,255,255,0.15)}
+.kill-feed{position:absolute;top:52px;right:8px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.kf-item{background:rgba(0,0,0,0.6);color:#fff;font-size:11px;padding:3px 8px;border-radius:6px;border-left:3px solid #e24b4a;animation:fadeout 3s forwards}
+@keyframes fadeout{0%{opacity:1}80%{opacity:1}100%{opacity:0}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <!-- MENU PRINCIPAL -->
+  <div id="menu">
+    <div class="logo">⚡ ZONE SURVIVAL</div>
+    <div class="logo-sub">BATTLE ROYALE</div>
+
+    <!-- Modo de juego -->
+    <div class="menu-card">
+      <div class="menu-title">Modo de juego</div>
+      <div class="mode-tabs">
+        <button class="tab active" onclick="setMode('solo')" id="tab-solo">👤 Solo</button>
+        <button class="tab" onclick="setMode('duo')" id="tab-duo">👥 Duo (2P local)</button>
+        <button class="tab" onclick="setMode('squad')" id="tab-squad">👥 Squad (3P)</button>
+      </div>
+      <div id="player-slots"></div>
+    </div>
+
+    <!-- Mapa -->
+    <div class="menu-card">
+      <div class="menu-title">Seleccionar mapa</div>
+      <div class="map-grid">
+        <div class="map-opt active" onclick="setMap('forest')" id="map-forest"><span class="map-icon">🌲</span>Bosque</div>
+        <div class="map-opt" onclick="setMap('desert')" id="map-desert"><span class="map-icon">🏜️</span>Desierto</div>
+        <div class="map-opt" onclick="setMap('city')" id="map-city"><span class="map-icon">🏙️</span>Ciudad</div>
+        <div class="map-opt" onclick="setMap('snow')" id="map-snow"><span class="map-icon">❄️</span>Nevada</div>
+        <div class="map-opt" onclick="setMap('volcano')" id="map-volcano"><span class="map-icon">🌋</span>Volcán</div>
+        <div class="map-opt" onclick="setMap('island')" id="map-island"><span class="map-icon">🏝️</span>Isla</div>
+      </div>
+    </div>
+
+    <!-- Dificultad -->
+    <div class="menu-card">
+      <div class="menu-title">Dificultad</div>
+      <div class="menu-row">
+        <button class="btn" onclick="setDiff('easy')" id="d-easy">🟢 Fácil</button>
+        <button class="btn active" onclick="setDiff('normal')" id="d-normal">🟡 Normal</button>
+        <button class="btn" onclick="setDiff('hard')" id="d-hard">🔴 Difícil</button>
+        <button class="btn danger" onclick="setDiff('insane')" id="d-insane">💀 Locura</button>
+      </div>
+      <div class="slider-row">
+        <label>Velocidad</label>
+        <input type="range" min="1" max="5" value="3" id="sl-speed" oninput="updateSliders()">
+        <span class="val-badge" id="v-speed">3</span>
+      </div>
+      <div class="slider-row">
+        <label>Enemigos</label>
+        <input type="range" min="2" max="12" value="5" id="sl-enemies" oninput="updateSliders()">
+        <span class="val-badge" id="v-enemies">5</span>
+      </div>
+      <div class="slider-row">
+        <label>Zona</label>
+        <input type="range" min="1" max="5" value="2" id="sl-zone" oninput="updateSliders()">
+        <span class="val-badge" id="v-zone">2</span>
+      </div>
+      <button class="btn-big" onclick="startGame()">▶ INICIAR PARTIDA</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-stat" id="hud-p1">P1 ❤️<div class="hbar"><div class="hfill" id="hp1" style="background:#e24b4a;width:100%"></div></div><span id="hv1">100</span> 🛡️<div class="hbar"><div class="hfill" id="sh1" style="background:#378add;width:0%"></div></div></div>
+    <div class="hud-stat" id="hud-p2" style="display:none">P2 ❤️<div class="hbar"><div class="hfill" id="hp2" style="background:#ef9f27;width:100%"></div></div><span id="hv2">100</span></div>
+    <div class="hud-stat" id="hud-p3" style="display:none">P3 ❤️<div class="hbar"><div class="hfill" id="hp3" style="background:#5dcaa5;width:100%"></div></div><span id="hv3">100</span></div>
+    <span id="hud-kills">💀 0</span>
+    <span id="ammo-display">🔫 30/30</span>
+    <div id="reload-bar-wrap"><div id="reload-bar"></div></div>
+    <span id="hud-zone">🌀 100%</span>
+    <div id="hud-map"><canvas id="minimap" width="80" height="60"></canvas></div>
+  </div>
+
+  <!-- Kill feed -->
+  <div class="kill-feed" id="killfeed"></div>
+
+  <!-- GAME OVER -->
+  <div id="gameover">
+    <h1 id="go-title"></h1>
+    <div class="score">Eliminaciones totales</div>
+    <div class="big-score" id="go-kills"></div>
+    <div class="score" id="go-sub"></div>
+    <div class="btns">
+      <button onclick="startGame()">↩ Revancha</button>
+      <button onclick="showMenu()">🏠 Menú</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const mm=document.getElementById('minimap'),mctx=mm.getContext('2d');
+let W,H;
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resize();window.addEventListener('resize',resize);
+
+// Config
+let cfg={mode:'solo',map:'forest',diff:'normal',speed:3,maxEnemies:5,zoneSpeed:2};
+let state='menu',players=[],enemies=[],bullets=[],particles=[],shields=[],zone={},kills=0,frame=0;
+let totalKills=0;
+const keys={};
+let mouseX=W/2,mouseY=H/2;
+
+const MAPS={
+  forest:{bg:'#1a2e1a',grid:'rgba(255,255,255,0.04)',accent:'#3b6d11',name:'Bosque'},
+  desert:{bg:'#2e2010',grid:'rgba(255,200,100,0.05)',accent:'#854f0b',name:'Desierto'},
+  city:{bg:'#1a1a2e',grid:'rgba(100,150,255,0.06)',accent:'#185fa5',name:'Ciudad'},
+  snow:{bg:'#1a2030',grid:'rgba(200,230,255,0.07)',accent:'#378add',name:'Nevada'},
+  volcano:{bg:'#2e0e0e',grid:'rgba(255,80,20,0.07)',accent:'#a32d2d',name:'Volcán'},
+  island:{bg:'#102820',grid:'rgba(50,200,150,0.06)',accent:'#0f6e56',name:'Isla'},
+};
+const DIFFS={
+  easy:{hp:150,speed:0.6,shoot:90,dmg:6},
+  normal:{hp:80,speed:1.0,shoot:65,dmg:10},
+  hard:{hp:60,speed:1.4,shoot:45,dmg:15},
+  insane:{hp:40,speed:2.0,shoot:28,dmg:22},
+};
+
+// Player configs per slot
+const P_COLORS=['#97c459','#ef9f27','#5dcaa5'];
+const P_CONTROLS=[
+  {up:'w',down:'s',left:'a',right:'d',shoot:'mouse'},
+  {up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',shoot:'l'},
+  {up:'i',down:'k',left:'j',right:'l',shoot:'u'},
+];
+
+function setMode(m){
+  cfg.mode=m;
+  ['solo','duo','squad'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('active',t===m));
+  renderPlayerSlots();
+}
+function setMap(m){
+  cfg.map=m;
+  document.querySelectorAll('.map-opt').forEach(el=>el.classList.remove('active'));
+  document.getElementById('map-'+m).classList.add('active');
+}
+function setDiff(d){
+  cfg.diff=d;
+  ['easy','normal','hard','insane'].forEach(t=>document.getElementById('d-'+t).classList.toggle('active',t===d));
+  const presets={easy:[1,3,1],normal:[3,5,2],hard:[4,8,3],insane:[5,12,5]};
+  const p=presets[d];
+  document.getElementById('sl-speed').value=p[0];
+  document.getElementById('sl-enemies').value=p[1];
+  document.getElementById('sl-zone').value=p[2];
+  updateSliders();
+}
+function updateSliders(){
+  cfg.speed=+document.getElementById('sl-speed').value;
+  cfg.maxEnemies=+document.getElementById('sl-enemies').value;
+  cfg.zoneSpeed=+document.getElementById('sl-zone').value;
+  document.getElementById('v-speed').textContent=cfg.speed;
+  document.getElementById('v-enemies').textContent=cfg.maxEnemies;
+  document.getElementById('v-zone').textContent=cfg.zoneSpeed;
+}
+function renderPlayerSlots(){
+  const n={solo:1,duo:2,squad:3}[cfg.mode];
+  const names=['Jugador 1 (WASD + Click)','Jugador 2 (Flechas + L)','Jugador 3 (IJKL + U)'];
+  const colors=['#97c459','#ef9f27','#5dcaa5'];
+  let h='';
+  for(let i=0;i<n;i++)h+=`<div class="player-slot"><div class="player-dot" style="background:${colors[i]}"></div><span class="player-name">${names[i]}</span></div>`;
+  document.getElementById('player-slots').innerHTML=h;
+}
+renderPlayerSlots();
+
+function showMenu(){
+  state='menu';
+  document.getElementById('menu').style.display='flex';
+  document.getElementById('hud').style.display='none';
+  document.getElementById('gameover').style.display='none';
+}
+
+function startGame(){
+  document.getElementById('menu').style.display='none';
+  document.getElementById('gameover').style.display='none';
+  document.getElementById('hud').style.display='flex';
+  kills=0;totalKills=0;frame=0;enemies=[];bullets=[];particles=[];shields=[];
+  const n={solo:1,duo:2,squad:3}[cfg.mode];
+  players=[];
+  for(let i=0;i<n;i++){
+    let ang=i*(Math.PI*2/n),d=80;
+    players.push({
+      x:W/2+Math.cos(ang)*d,y:H/2+Math.sin(ang)*d,
+      hp:100,maxHp:100,shield:0,ammo:30,maxAmmo:30,
+      speed:cfg.speed*0.9,r:10,angle:0,color:P_COLORS[i],
+      ctrl:P_CONTROLS[i],alive:true,kills:0,
+      reloading:false,reloadTimer:0,
+      shootCd:0,id:i
+    });
+  }
+  zone={r:Math.min(W,H)*0.44,cx:W/2,cy:H/2,shrink:cfg.zoneSpeed*0.008};
+  for(let i=0;i<cfg.maxEnemies;i++) spawnEnemy();
+  document.getElementById('hud-p2').style.display=n>1?'flex':'none';
+  document.getElementById('hud-p3').style.display=n>2?'flex':'none';
+  state='play';
+  loop();
+}
+
+function spawnEnemy(){
+  let a=Math.random()*Math.PI*2,d=zone.r*0.65+Math.random()*zone.r*0.25;
+  let x=zone.cx+Math.cos(a)*d,y=zone.cy+Math.sin(a)*d;
+  let tier=Math.floor(totalKills/5);
+  const dc=DIFFS[cfg.diff];
+  enemies.push({x,y,hp:dc.hp+tier*8,maxHp:dc.hp+tier*8,
+    speed:dc.speed+tier*0.08,r:11,angle:0,
+    shootCd:dc.shoot+Math.random()*30,
+    dmg:dc.dmg,tier,alive:true});
+}
+
+let raf=null;
+function loop(){
+  if(state!=='play'){if(raf)cancelAnimationFrame(raf);return;}
+  frame++;
+  update();draw();drawMinimap();
+  raf=requestAnimationFrame(loop);
+}
+
+function update(){
+  // players
+  players.forEach((p,pi)=>{
+    if(!p.alive) return;
+    let dx=0,dy=0;
+    const c=p.ctrl;
+    if(keys[c.up]) dy-=1;if(keys[c.down]) dy+=1;
+    if(keys[c.left]) dx-=1;if(keys[c.right]) dx+=1;
+    if(dx||dy){let l=Math.hypot(dx,dy);p.x+=dx/l*p.speed;p.y+=dy/l*p.speed;}
+    p.x=Math.max(p.r,Math.min(W-p.r,p.x));
+    p.y=Math.max(p.r,Math.min(H-p.r,p.y));
+    if(pi===0) p.angle=Math.atan2(mouseY-p.y,mouseX-p.x);
+
+    if(p.reloading){p.reloadTimer--;if(p.reloadTimer<=0){p.ammo=p.maxAmmo;p.reloading=false;}}
+    if(p.shootCd>0) p.shootCd--;
+
+    // AI shoot for p2/p3
+    if(pi>0&&!p.reloading&&p.ammo>0&&p.shootCd<=0){
+      let target=enemies.find(e=>e.alive&&Math.hypot(e.x-p.x,e.y-p.y)<250);
+      if(target){
+        let a=Math.atan2(target.y-p.y,target.x-p.x);
+        p.angle=a;p.ammo--;p.shootCd=20;
+        bullets.push({x:p.x+Math.cos(a)*16,y:p.y+Math.sin(a)*16,vx:Math.cos(a)*7,vy:Math.sin(a)*7,owner:pi,r:5,dmg:22});
+        if(p.ammo<=0){p.reloading=true;p.reloadTimer=90;}
+      }
+    }
+
+    // zone damage
+    if(Math.hypot(p.x-zone.cx,p.y-zone.cy)>zone.r){
+      p.shield=Math.max(0,p.shield-0.2);
+      if(p.shield===0) p.hp=Math.max(0,p.hp-0.12);
+    }
+    if(p.hp<=0){p.alive=false;addKillFeed(`💀 P${pi+1} eliminado por la zona`);}
+  });
+
+  zone.r=Math.max(50,zone.r-zone.shrink);
+
+  // enemies
+  enemies.forEach(e=>{
+    if(!e.alive) return;
+    let closest=null,cd=Infinity;
+    players.forEach(p=>{if(p.alive){let d=Math.hypot(p.x-e.x,p.y-e.y);if(d<cd){cd=d;closest=p;}}});
+    if(!closest) return;
+    let ang=Math.atan2(closest.y-e.y,closest.x-e.x);
+    e.angle=ang;e.x+=Math.cos(ang)*e.speed;e.y+=Math.sin(ang)*e.speed;
+    e.shootCd--;
+    if(e.shootCd<=0&&cd<220){
+      e.shootCd=DIFFS[cfg.diff].shoot+Math.random()*20;
+      bullets.push({x:e.x,y:e.y,vx:Math.cos(ang)*4.5,vy:Math.sin(ang)*4.5,owner:-1,r:4,dmg:e.dmg});
+    }
+    if(cd<closest.r+e.r){
+      closest.shield=Math.max(0,closest.shield-0.6);
+      if(closest.shield===0) closest.hp-=0.5;
+    }
+  });
+
+  // bullets
+  bullets=bullets.filter(b=>{
+    b.x+=b.vx;b.y+=b.vy;
+    if(b.x<0||b.x>W||b.y<0||b.y>H) return false;
+    if(b.owner===-1){
+      for(let p of players){
+        if(!p.alive) continue;
+        if(Math.hypot(b.x-p.x,b.y-p.y)<p.r+b.r){
+          if(p.shield>0) p.shield=Math.max(0,p.shield-b.dmg);
+          else p.hp=Math.max(0,p.hp-b.dmg);
+          burst(b.x,b.y,'#378add',5);
+          if(p.hp<=0){p.alive=false;addKillFeed(`💀 P${p.id+1} eliminado`);}
+          return false;
+        }
+      }
+    } else {
+      for(let i=enemies.length-1;i>=0;i--){
+        let e=enemies[i];if(!e.alive) continue;
+        if(Math.hypot(b.x-e.x,b.y-e.y)<e.r+b.r){
+          e.hp-=b.dmg;burst(b.x,b.y,'#e24b4a',8);
+          if(e.hp<=0){
+            e.alive=false;burst(e.x,e.y,'#fac775',16);
+            kills++;totalKills++;
+            players[b.owner].kills++;
+            addKillFeed(`P${b.owner+1} eliminó enemigo ${['','⭐','💥'][Math.min(2,e.tier)]}`);
+            if(Math.random()<0.5) shields.push({x:e.x,y:e.y,born:frame});
+            let alive=enemies.filter(e=>e.alive).length;
+            if(alive<cfg.maxEnemies) spawnEnemy();
+          }
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+
+  enemies=enemies.filter(e=>e.alive);
+  particles=particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.life--;p.vx*=0.9;p.vy*=0.9;return p.life>0;});
+
+  // shields pickup
+  shields=shields.filter(s=>{
+    if(frame-s.born>480) return false;
+    for(let p of players){
+      if(!p.alive) continue;
+      if(Math.hypot(p.x-s.x,p.y-s.y)<16){p.shield=Math.min(100,p.shield+40);return false;}
+    }
+    return true;
+  });
+
+  // check end
+  let alivePlayers=players.filter(p=>p.alive);
+  if(alivePlayers.length===0){endGame(false);return;}
+  if(kills>=20){endGame(true);return;}
+  updateHUD();
+}
+
+function burst(x,y,col,n){
+  for(let i=0;i<n;i++){
+    let a=Math.random()*Math.PI*2,s=1+Math.random()*3;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,col,life:18+Math.random()*14,r:1.5+Math.random()*2});
+  }
+}
+
+function addKillFeed(msg){
+  const kf=document.getElementById('killfeed');
+  const d=document.createElement('div');
+  d.className='kf-item';d.textContent=msg;kf.appendChild(d);
+  setTimeout(()=>d.remove(),3000);
+}
+
+function draw(){
+  const map=MAPS[cfg.map];
+  ctx.fillStyle=map.bg;ctx.fillRect(0,0,W,H);
+  // grid
+  ctx.strokeStyle=map.grid;ctx.lineWidth=1;
+  for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // zone
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(zone.cx,zone.cy,zone.r,0,Math.PI*2,true);
+  ctx.fillStyle='rgba(226,75,74,0.15)';ctx.fill();ctx.restore();
+  ctx.beginPath();ctx.arc(zone.cx,zone.cy,zone.r,0,Math.PI*2);
+  ctx.strokeStyle='rgba(55,138,221,0.7)';ctx.lineWidth=3;ctx.stroke();
+
+  // shields on ground
+  shields.forEach(s=>{
+    let fade=1-((frame-s.born)/480);
+    ctx.globalAlpha=fade;
+    ctx.beginPath();ctx.arc(s.x,s.y,8,0,Math.PI*2);
+    ctx.fillStyle='rgba(55,138,221,0.3)';ctx.fill();
+    ctx.strokeStyle='#378add';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#9fe1cb';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('🛡',s.x,s.y+4);
+    ctx.globalAlpha=1;
+  });
+
+  // particles
+  particles.forEach(p=>{
+    ctx.globalAlpha=p.life/32;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=p.col;ctx.fill();
+  });ctx.globalAlpha=1;
+
+  // enemies
+  enemies.forEach(e=>{
+    ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.angle);
+    let col=e.tier===0?'#e24b4a':e.tier===1?'#ef9f27':'#7f77dd';
+    ctx.fillStyle=col;
+    ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-10,8);ctx.lineTo(-6,0);ctx.lineTo(-10,-8);ctx.closePath();ctx.fill();
+    ctx.restore();
+    let bw=26,bx=e.x-bw/2,by=e.y-e.r-8;
+    ctx.fillStyle='#333';ctx.fillRect(bx,by,bw,4);
+    ctx.fillStyle='#e24b4a';ctx.fillRect(bx,by,bw*(e.hp/e.maxHp),4);
+  });
+
+  // bullets
+  bullets.forEach(b=>{
+    ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
+    ctx.fillStyle=b.owner===-1?'#ef9f27':'#9fe1cb';ctx.fill();
+  });
+
+  // players
+  players.forEach((p,i)=>{
+    if(!p.alive) return;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);
+    ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-12,9);ctx.lineTo(-8,0);ctx.lineTo(-12,-9);ctx.closePath();ctx.fill();
+    if(p.shield>0){
+      ctx.beginPath();ctx.arc(0,0,p.r+4,0,Math.PI*2);
+      ctx.strokeStyle='rgba(55,138,221,0.7)';ctx.lineWidth=2;ctx.stroke();
+    }
+    ctx.restore();
+    // name tag
+    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(p.x-14,p.y-p.r-18,28,12);
+    ctx.fillStyle=p.color;ctx.font='9px sans-serif';ctx.textAlign='center';
+    ctx.fillText('P'+(i+1),p.x,p.y-p.r-9);
+  });
+
+  // crosshair (p1)
+  if(players[0]&&players[0].alive){
+    ctx.strokeStyle='rgba(255,255,255,0.75)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(mouseX-9,mouseY);ctx.lineTo(mouseX+9,mouseY);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(mouseX,mouseY-9);ctx.lineTo(mouseX,mouseY+9);ctx.stroke();
+    ctx.beginPath();ctx.arc(mouseX,mouseY,4,0,Math.PI*2);ctx.stroke();
+  }
+}
+
+function drawMinimap(){
+  const MW=80,MH=60,sc=MW/W;
+  mctx.fillStyle=MAPS[cfg.map].bg;mctx.fillRect(0,0,MW,MH);
+  mctx.strokeStyle='rgba(55,138,221,0.6)';mctx.lineWidth=1;
+  mctx.beginPath();mctx.arc(zone.cx*sc,zone.cy*(MH/H),zone.r*sc,0,Math.PI*2);mctx.stroke();
+  enemies.forEach(e=>{
+    mctx.fillStyle='#e24b4a';mctx.fillRect(e.x*sc-1.5,e.y*(MH/H)-1.5,3,3);
+  });
+  players.forEach(p=>{
+    if(!p.alive) return;
+    mctx.fillStyle=p.color;
+    mctx.beginPath();mctx.arc(p.x*sc,p.y*(MH/H),3,0,Math.PI*2);mctx.fill();
+  });
+}
+
+function updateHUD(){
+  const p=players[0];
+  document.getElementById('hp1').style.width=p.hp+'%';
+  document.getElementById('hv1').textContent=Math.ceil(p.hp);
+  document.getElementById('sh1').style.width=p.shield+'%';
+  if(players[1]){document.getElementById('hp2').style.width=players[1].hp+'%';document.getElementById('hv2').textContent=Math.ceil(players[1].hp);}
+  if(players[2]){document.getElementById('hp3').style.width=players[2].hp+'%';document.getElementById('hv3').textContent=Math.ceil(players[2].hp);}
+  document.getElementById('hud-kills').textContent='💀 '+kills;
+  document.getElementById('ammo-display').textContent=(p.reloading?'🔄':'🔫')+' '+p.ammo+'/'+p.maxAmmo;
+  document.getElementById('reload-bar-wrap').style.display=p.reloading?'block':'none';
+  if(p.reloading) document.getElementById('reload-bar').style.width=((1-p.reloadTimer/90)*100)+'%';
+  document.getElementById('hud-zone').textContent='🌀 '+Math.round(zone.r/(Math.min(W,H)*0.44)*100)+'%';
+}
+
+function endGame(win){
+  state='over';
+  document.getElementById('hud').style.display='none';
+  const go=document.getElementById('gameover');
+  go.style.display='flex';
+  document.getElementById('go-title').textContent=win?'🏆 ¡VICTORIA!':'💀 GAME OVER';
+  document.getElementById('go-title').style.color=win?'#9fe1cb':'#f09595';
+  document.getElementById('go-kills').textContent=kills;
+  let sub=players.map((p,i)=>`P${i+1}: ${p.kills} kills`).join(' | ');
+  document.getElementById('go-sub').textContent=sub;
+}
+
+// INPUT
+canvas.addEventListener('mousemove',e=>{mouseX=e.clientX;mouseY=e.clientY;});
+canvas.addEventListener('click',()=>{
+  if(state!=='play') return;
+  const p=players[0];if(!p.alive) return;
+  if(p.reloading) return;
+  if(p.ammo<=0){p.reloading=true;p.reloadTimer=90;return;}
+  p.ammo--;
+  let a=p.angle;
+  bullets.push({x:p.x+Math.cos(a)*16,y:p.y+Math.sin(a)*16,vx:Math.cos(a)*7.5,vy:Math.sin(a)*7.5,owner:0,r:5,dmg:25});
+  burst(p.x,p.y,'#9fe1cb',3);
+});
+document.addEventListener('keydown',e=>{
+  keys[e.key]=true;
+  if(e.key==='r'&&state==='play'){
+    const p=players[0];
+    if(p&&p.alive&&!p.reloading&&p.ammo<p.maxAmmo){p.reloading=true;p.reloadTimer=90;}
+  }
+});
+document.addEventListener('keyup',e=>{keys[e.key]=false;});
+</script>
+</body>
+</html>
